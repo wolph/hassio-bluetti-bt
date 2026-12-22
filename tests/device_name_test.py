@@ -15,6 +15,7 @@ utils = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(utils)
 
 sanitize_device_name = utils.sanitize_device_name
+repair_device_name = utils.repair_device_name
 
 
 class TestDeviceName(unittest.TestCase):
@@ -33,3 +34,19 @@ class TestDeviceName(unittest.TestCase):
             sanitize_device_name("Handsfree 2\x0022441000285013"),
             "Handsfree 222441000285013",
         )
+
+    def test_repair_mangled_name(self):
+        self.assertEqual(
+            repair_device_name("H122441000285013", "Handsfree 1"),
+            "Handsfree 122441000285013",
+        )
+
+    def test_repair_keeps_valid_names(self):
+        for name in DEVICES:
+            full_name = name + "12345678"
+            self.assertEqual(repair_device_name(full_name, name), full_name)
+
+    def test_repair_keeps_unrelated_names(self):
+        self.assertEqual(repair_device_name("H1", "Handsfree 1"), "H1")
+        self.assertEqual(repair_device_name("My battery", "Handsfree 1"), "My battery")
+        self.assertEqual(repair_device_name("AC18012345678", ""), "AC18012345678")

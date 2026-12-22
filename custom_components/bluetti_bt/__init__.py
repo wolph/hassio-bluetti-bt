@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.exceptions import ConfigEntryNotReady
 
-from .utils import mac_loggable
+from .utils import mac_loggable, repair_device_name
 from .const import (
     DATA_COORDINATOR,
     DATA_LOCK,
@@ -20,6 +20,7 @@ from .const import (
     MANUFACTURER,
 )
 from .types import FullDeviceConfig
+from .types.InitialDeviceConfig import CONF_NAME, CONF_TYPE
 from .coordinator import PollingCoordinator
 
 PLATFORMS: List[Platform] = [
@@ -28,6 +29,37 @@ PLATFORMS: List[Platform] = [
     Platform.SWITCH,
     Platform.SELECT,
 ]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate old config entries."""
+
+    if entry.version > 1:
+        # Created by a newer version of the integration
+        return False
+
+    if entry.minor_version < 2:
+        # Restore names like "H1<sn>", which should have been "Handsfree 1<sn>"
+        data = dict(entry.data)
+        title = entry.title
+        name = data.get(CONF_NAME)
+        dev_type = data.get(CONF_TYPE)
+
+        if isinstance(name, str) and isinstance(dev_type, str):
+            data[CONF_NAME] = repair_device_name(name, dev_type)
+
+            # Keep the title if the user changed it
+            if title == name:
+                title = data[CONF_NAME]
+
+        hass.config_entries.async_update_entry(
+            entry,
+            data=data,
+            title=title,
+            minor_version=2,
+        )
+
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

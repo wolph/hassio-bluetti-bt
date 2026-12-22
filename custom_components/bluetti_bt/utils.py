@@ -23,3 +23,18 @@ def sanitize_device_name(name: str) -> str:
     (e.g. "Handsfree 2") and the name is later passed to build_device.
     """
     return re.sub("[^A-Za-z0-9 ]+", "", name).strip()
+
+
+def repair_device_name(name: str, dev_type: str) -> str:
+    """Restore a device name that was stored without lowercase letters and spaces.
+
+    Older versions stored "Handsfree 1<sn>" as "H1<sn>". Names that are not damaged
+    are returned unchanged.
+    """
+    mangled_type = re.sub("[^A-Z0-9]+", "", dev_type)
+    serial = name.removeprefix(mangled_type)
+
+    if mangled_type == dev_type or serial == name or not serial.isdecimal():
+        return name
+
+    return dev_type + serial

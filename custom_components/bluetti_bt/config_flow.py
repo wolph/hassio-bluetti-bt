@@ -22,6 +22,9 @@ _LOGGER = logging.getLogger(__name__)
 class BluettiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle config flow for Bluetti BT devices."""
 
+    VERSION = 1
+    MINOR_VERSION = 2
+
     def __init__(self) -> None:
         _LOGGER.info("Initialize config flow")
         self._discovery_info: BluetoothServiceInfoBleak | None = None
